@@ -1,0 +1,66 @@
+#!/bin/bash
+# Puts the duck on screen. Mac only, does nothing anywhere else.
+#   duck hook      reads a Claude Code hook event from stdin
+#   duck say       reads what to say from stdin
+#   duck bye
+# Set RUBBER_DUCK_HIDE=1 to use the skill without it.
+[ "$(uname)" = Darwin ] || exit 0
+[ -z "$RUBBER_DUCK_HIDE$SSH_CONNECTION" ] || exit 0
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+dir=$(getconf DARWIN_USER_TEMP_DIR)rubber-duck
+mkdir -p "$dir"
+
+running() {
+  local pid
+  pid=$(cat "$dir/pid" 2>/dev/null) && ps -p "$pid" -o command= 2>/dev/null | grep -q 'duck\.js'
+}
+
+put() {
+  printf '%s\n%s' "$1" "$2" > "$dir/state.new" && mv "$dir/state.new" "$dir/state"
+  [ "$1" = bye ] && return
+  running && return
+  nohup osascript -l JavaScript "$here/duck.js" "$here" "$dir" </dev/null >"$dir/log" 2>&1 &
+  echo $! > "$dir/pid"
+}
+
+# The Claude Code process that ran the hook. The duck leaves when it exits.
+owner() {
+  local pid=$PPID
+  while [[ $(ps -p "$pid" -o comm=) =~ (^|/)-?(ba|z|da)?sh$ ]]; do pid=$(ps -p "$pid" -o ppid= | tr -d ' '); done
+  echo "$pid"
+}
+
+clean() { printf '%s' "$1" | tr -d '`*'; }
+
+hook() {
+  local event session finished text
+  event=$(cat)
+  owner > "$dir/owner"
+  field() { printf '%s' "$event" | plutil -extract "$1" raw -o - - 2>/dev/null; }
+  session=$(field session_id | tr -cd 'A-Za-z0-9-')
+  finished="$dir/finished-$session" # these hooks outlive the duck, so remember when it's done
+
+  case "$(field hook_event_name)" in
+    UserPromptSubmit)
+      case "$(field prompt)" in /rubber-duck*) rm -f "$finished" ;; esac
+      [ -e "$finished" ] || put thinking ;;
+    Stop)
+      [ -e "$finished" ] && return
+      text=$(clean "$(field last_assistant_message)")
+      if [[ $text == "You got it"* ]]; then
+        touch "$finished"; put solved "You got it."
+      elif [[ $text == *\?* && ${#text} -le 280 ]]; then
+        put say "$text"
+      else
+        touch "$finished"; put done "It's in your terminal."
+      fi ;;
+  esac
+}
+
+case "$1" in
+  hook) hook ;;
+  say) rm -f "$dir/owner"; put say "$(clean "$(cat)")" ;;
+  bye) put bye ;;
+esac
+exit 0

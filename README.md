@@ -41,6 +41,14 @@ Say "just tell me" whenever you're done and it'll give you the answer.
 
 It only starts when you type the command, so it won't jump in while you're trying to get something else done.
 
+## The duck
+
+On a Mac, a duck shows up in the corner of your screen and asks its questions in a speech bubble. It waits while you type and leaves once you've got it. Clicks go straight through it, so it won't get in your way.
+
+There's nothing extra to install. It runs from a small script in `skills/rubber-duck/scripts`. On other systems the skill works the same, just without the duck.
+
+Don't want it on screen? Set `RUBBER_DUCK_HIDE=1`.
+
 ## License
 
 MIT
