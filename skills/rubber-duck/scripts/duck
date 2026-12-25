@@ -3,7 +3,9 @@
 #   duck hook      reads a Claude Code hook event from stdin
 #   duck say       reads what to say from stdin
 #   duck bye
+#   duck hear talking | duck hear paused     for your own voice tools, see the README
 # Set RUBBER_DUCK_HIDE=1 to use the skill without it, or RUBBER_DUCK_QUIET=1 to mute it.
+# Set RUBBER_DUCK_VOICE to a command that reads text on stdin and says it, like "say".
 [ "$(uname)" = Darwin ] || exit 0
 [ -z "$RUBBER_DUCK_HIDE$SSH_CONNECTION" ] || exit 0
 
@@ -61,6 +63,7 @@ hook() {
 case "$1" in
   hook) hook ;;
   say) rm -f "$dir/owner"; put say "$(clean "$(cat)")" ;;
+  hear) case "$2" in talking|paused) echo "$2" > "$dir/heard" ;; esac ;;
   bye) put bye ;;
 esac
 exit 0

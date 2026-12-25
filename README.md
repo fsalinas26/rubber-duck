@@ -53,6 +53,27 @@ Don't want it on screen? Set `RUBBER_DUCK_HIDE=1`. To keep the duck but mute it,
 
 The sounds are CC0: [squeaks](https://opengameart.org/content/squeak-toy-sounds), [pop](https://opengameart.org/content/pop-sounds), [splash](https://opengameart.org/content/6-short-water-splashes).
 
+## Give it a voice
+
+Set `RUBBER_DUCK_VOICE` to any command that reads text from stdin and says it. Macs come with one:
+
+```
+export RUBBER_DUCK_VOICE="say"
+```
+
+Want your own voice model? Put it in a script and use that instead. If you start talking, the duck stops.
+
+## Talk to it
+
+Any dictation app that types into your terminal works. The duck can only see that your mic is on, so it nods along every few seconds. If your tool knows when you're talking, have it tell the duck and you'll get real nods when you pause:
+
+```
+~/.claude/skills/rubber-duck/scripts/duck hear talking
+~/.claude/skills/rubber-duck/scripts/duck hear paused
+```
+
+Send `talking` again at least every 10 seconds while someone's still going. The duck never touches your audio.
+
 ## License
 
 MIT

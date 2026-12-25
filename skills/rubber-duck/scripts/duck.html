@@ -295,6 +295,8 @@ function pet(x) {
   petX = Math.max(-1, Math.min(1, x));
   petUntil = now() + 1.1;
 }
+// Called over and over while the duck is talking out loud.
+function talk() { talkUntil = lastHeard = now() + .3; }
 // Where the mouse is, measured from the duck's head.
 function mouse(x, y) { cursor = { x, y, at: now() }; }
 document.title = 'duck';

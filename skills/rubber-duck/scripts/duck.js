@@ -53,6 +53,30 @@ function sound(here, name) {
   }
 }
 
+// Says it out loud with whatever command is in RUBBER_DUCK_VOICE. The text goes in on stdin.
+let voice = null;
+const speaking = () => voice !== null && voice.running;
+function hush() { if (speaking()) voice.terminate; }
+function speak(dir, text) {
+  hush();
+  if (!env.RUBBER_DUCK_VOICE || env.RUBBER_DUCK_QUIET || micOn()) return false;
+  $(text.replace(/_/g, ' ').replace(/\(\)/g, '')).writeToFileAtomicallyEncodingError(dir + '/speech', true, $.NSUTF8StringEncoding, null);
+  voice = $.NSTask.alloc.init;
+  voice.launchPath = '/bin/sh';
+  voice.arguments = $(['-c', 'exec ' + env.RUBBER_DUCK_VOICE.js]);
+  voice.standardInput = $.NSFileHandle.fileHandleForReadingAtPath(dir + '/speech');
+  voice.launch;
+  return true;
+}
+
+// What another tool last told us with `duck hear`, if that was recent.
+const HEARD_FOR = 10;
+function told(dir) {
+  const file = $.NSFileManager.defaultManager.attributesOfItemAtPathError(dir + '/heard', null);
+  if (file.isNil() || -file.fileModificationDate.timeIntervalSinceNow > HEARD_FOR) return null;
+  return (read(dir + '/heard') || '').trim();
+}
+
 function run(argv) {
   const [here, dir] = argv;
   const app = $.NSApplication.sharedApplication;
@@ -100,24 +124,34 @@ function run(argv) {
       const state = raw === null ? 'bye' : cut < 0 ? raw : raw.slice(0, cut);
       const text = cut < 0 ? '' : raw.slice(cut + 1);
       js(`show(${JSON.stringify(state)}, ${JSON.stringify(text)})`);
-      if (state === 'say' || state === 'done') sound(here, 'ask');
+      hush();
+      const spoke = text && speak(dir, text);
+      if (!spoke && (state === 'say' || state === 'done')) sound(here, 'ask');
       if (state === 'solved') sound(here, 'solved');
       if (state === 'bye') {
         sound(here, 'leave');
         wait(1.5);
-        return;
+        if (read(dir + '/state') === last) return;
+        continue; // called back on the way out
       }
     }
     const idle = (Date.now() - since) / 1000;
     const owner = parseInt(read(dir + '/owner'), 10);
     const orphaned = owner > 1 && $.kill(owner, 0) !== 0;
-    if (orphaned || idle > IDLE_LIMIT || (/^(solved|done)/.test(last) && idle > 6)) {
+    if (orphaned || idle > IDLE_LIMIT || (/^(solved|done)/.test(last) && idle > 6 && !speaking())) {
+      hush();
       if (idle <= IDLE_LIMIT) sound(here, 'leave');
       js(`show('bye')`);
       wait(1.5);
-      return;
+      if (orphaned || read(dir + '/state') === last) return;
+      continue;
     }
-    const spoken = micOn(), active = spoken || typing();
+    // A tool that can hear you knows when you pause. Without one, all we have is whether the mic is on.
+    const mic = micOn(), heardByTool = told(dir);
+    const active = heardByTool ? heardByTool === 'talking' : mic || typing();
+    const spoken = mic && !heardByTool;
+    if (mic || heardByTool === 'talking') hush();
+    if (speaking()) js('talk()');
     if (active) since = Date.now();
     if (active || heard) js(`hear(${active}, ${spoken})`);
     heard = active;
