@@ -43,9 +43,11 @@ It only starts when you type the command, so it won't jump in while you're tryin
 
 ## The duck
 
-On a Mac, a duck shows up in the corner of your screen and asks its questions in a speech bubble. It waits while you type and leaves once you've got it. Clicks go straight through it, so it won't get in your way.
+On a Mac, a 3D duck shows up in the corner of your screen and asks its questions in a speech bubble. It looks at you while you type or have your mic on, nods when you stop, and gets distracted if you leave it hanging. It leaves once you've got it.
 
-There's nothing extra to install. It runs from a small script in `skills/rubber-duck/scripts`. On other systems the skill works the same, just without the duck.
+You can pet it.
+
+There's nothing extra to install. It runs from a few small files in `skills/rubber-duck/scripts`. It checks how long ago you last pressed a key and whether your mic is in use. It can't see what you type and it doesn't record anything. On other systems the skill works the same, just without the duck.
 
 Don't want it on screen? Set `RUBBER_DUCK_HIDE=1`.
 
