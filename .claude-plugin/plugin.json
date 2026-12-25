@@ -1,8 +1,8 @@
 {
-  "name": "rubberduck",
+  "name": "rubber-duck",
   "description": "Explain your bug to Claude. It asks questions instead of fixing it.",
   "version": "1.0.0",
   "author": { "name": "fsalinas26" },
-  "repository": "https://github.com/fsalinas26/rubberduck",
+  "repository": "https://github.com/fsalinas26/rubber-duck",
   "license": "MIT"
 }

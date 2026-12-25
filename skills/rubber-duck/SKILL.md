@@ -1,5 +1,5 @@
 ---
-name: rubberduck
+name: rubber-duck
 description: Rubber duck debugging. The user explains their code or bug out loud and Claude listens, asks one short question at a time, and holds back the answer until asked.
 argument-hint: "[what you're stuck on]"
 disable-model-invocation: true

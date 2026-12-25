@@ -1,4 +1,4 @@
-# rubberduck
+# rubber-duck
 
 A Claude Code skill for rubber duck debugging. You explain the bug, Claude asks questions, and it doesn't give you the answer unless you ask for it.
 
@@ -7,30 +7,30 @@ Rubber ducking is the old trick of explaining your code out loud to a rubber duc
 ## Install
 
 ```
-npx skills add fsalinas26/rubberduck -g -a claude-code
+npx skills add fsalinas26/rubber-duck -g -a claude-code
 ```
 
 Or copy it in by hand:
 
 ```
-git clone https://github.com/fsalinas26/rubberduck
+git clone https://github.com/fsalinas26/rubber-duck
 mkdir -p ~/.claude/skills
-cp -r rubberduck/skills/rubberduck ~/.claude/skills/
+cp -r rubber-duck/skills/rubber-duck ~/.claude/skills/
 ```
 
 Or as a plugin, from inside Claude Code:
 
 ```
-/plugin marketplace add fsalinas26/rubberduck
-/plugin install rubberduck@rubberduck
+/plugin marketplace add fsalinas26/rubber-duck
+/plugin install rubber-duck@rubber-duck
 ```
 
-Plugin skills are namespaced, so that version runs as `/rubberduck:rubberduck`.
+Plugin skills are namespaced, so that version runs as `/rubber-duck:rubber-duck`.
 
 ## Use
 
 ```
-/rubberduck my retry loop only ever runs once
+/rubber-duck my retry loop only ever runs once
 ```
 
 Then talk it through. It asks one question at a time.
