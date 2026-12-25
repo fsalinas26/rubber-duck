@@ -1,6 +1,6 @@
 # rubber-duck
 
-<img src="assets/banner.png" alt="A rubber duck next to a terminal where /rubber-duck answers a bug report with a question">
+<img src="https://cdn.jsdelivr.net/gh/fsalinas26/rubber-duck@ec31612d7c4e9393dce14f6d019365c1ed1febeb/assets/banner.png" alt="A rubber duck next to a terminal where /rubber-duck answers a bug report with a question">
 
 A Claude Code skill for rubber duck debugging. You explain the bug, Claude asks questions, and it doesn't give you the answer unless you ask for it.
 
