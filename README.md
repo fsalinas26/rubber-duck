@@ -1,6 +1,6 @@
 # rubber-duck
 
-<img src=".claude-plugin/icon.png" alt="A yellow rubber duck" width="220">
+<img src="assets/banner.png" alt="A rubber duck next to a terminal where /rubber-duck answers a bug report with a question">
 
 A Claude Code skill for rubber duck debugging. You explain the bug, Claude asks questions, and it doesn't give you the answer unless you ask for it.
 
