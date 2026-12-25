@@ -1,0 +1,44 @@
+# rubberduck
+
+A Claude Code skill for rubber duck debugging. You explain the bug, Claude asks questions, and it doesn't give you the answer unless you ask for it.
+
+Rubber ducking is the old trick of explaining your code out loud to a rubber duck. Somewhere in the middle you hear yourself say something that isn't true, and that's the bug. This duck can also read your code, so when what you say doesn't match what's there, it asks you about that part.
+
+## Install
+
+```
+npx skills add fsalinas26/rubberduck -g -a claude-code
+```
+
+Or copy it in by hand:
+
+```
+git clone https://github.com/fsalinas26/rubberduck
+mkdir -p ~/.claude/skills
+cp -r rubberduck/skills/rubberduck ~/.claude/skills/
+```
+
+Or as a plugin, from inside Claude Code:
+
+```
+/plugin marketplace add fsalinas26/rubberduck
+/plugin install rubberduck@rubberduck
+```
+
+Plugin skills are namespaced, so that version runs as `/rubberduck:rubberduck`.
+
+## Use
+
+```
+/rubberduck my retry loop only ever runs once
+```
+
+Then talk it through. It asks one question at a time.
+
+Say "just tell me" whenever you're done and it'll give you the answer.
+
+It only starts when you type the command, so it won't jump in while you're trying to get something else done.
+
+## License
+
+MIT
