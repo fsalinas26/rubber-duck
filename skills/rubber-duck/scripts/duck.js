@@ -43,6 +43,16 @@ function typing() {
   return !terminal || (!front.isNil() && front.bundleIdentifier.js === terminal);
 }
 
+// Quiet while the mic is on, so the duck never ends up in your dictation.
+const sounds = {};
+function sound(here, name) {
+  if (!env.RUBBER_DUCK_QUIET && !micOn()) {
+    sounds[name] = sounds[name] || $.NSSound.alloc.initWithContentsOfFileByReference(`${here}/sounds/${name}.m4a`, true);
+    sounds[name].stop;
+    sounds[name].play;
+  }
+}
+
 function run(argv) {
   const [here, dir] = argv;
   const app = $.NSApplication.sharedApplication;
@@ -80,7 +90,7 @@ function run(argv) {
   while (web.title.js !== 'duck') wait(0.05); // set at the end of duck.html
 
   const js = code => web.evaluateJavaScriptCompletionHandler(code, () => {});
-  let last = null, since = Date.now(), heard = false, petting = false, wasDown = false;
+  let last = null, since = Date.now(), heard = false, petting = false, wasDown = false, lastX = 0, lastY = 0, squeaked = 0;
   for (;;) {
     const raw = read(dir + '/state');
     if (raw !== last) {
@@ -90,12 +100,19 @@ function run(argv) {
       const state = raw === null ? 'bye' : cut < 0 ? raw : raw.slice(0, cut);
       const text = cut < 0 ? '' : raw.slice(cut + 1);
       js(`show(${JSON.stringify(state)}, ${JSON.stringify(text)})`);
-      if (state === 'bye') { wait(1.5); return; }
+      if (state === 'say' || state === 'done') sound(here, 'ask');
+      if (state === 'solved') sound(here, 'solved');
+      if (state === 'bye') {
+        sound(here, 'leave');
+        wait(1.5);
+        return;
+      }
     }
     const idle = (Date.now() - since) / 1000;
     const owner = parseInt(read(dir + '/owner'), 10);
     const orphaned = owner > 1 && $.kill(owner, 0) !== 0;
     if (orphaned || idle > IDLE_LIMIT || (/^(solved|done)/.test(last) && idle > 6)) {
+      if (idle <= IDLE_LIMIT) sound(here, 'leave');
       js(`show('bye')`);
       wait(1.5);
       return;
@@ -107,16 +124,18 @@ function run(argv) {
 
     // Two circles, roughly its head and body. Clicks anywhere else go to whatever is behind.
     const mouse = $.NSEvent.mouseLocation, x = mouse.x - frame.origin.x, y = mouse.y - frame.origin.y;
+    if (x !== lastX || y !== lastY) { js(`mouse(${x - 246}, ${y - 152})`); lastX = x; lastY = y; }
     const near = x > 100 && x < w && y > 0 && y < 260;
     const over = Math.hypot(x - 246, y - 152) < 58 || Math.hypot(x - 252, y - 74) < 66;
     if (panel.ignoresMouseEvents == over) panel.ignoresMouseEvents = !over;
     const down = ($.NSEvent.pressedMouseButtons & 1) === 1;
     if (over && down && (petting || !wasDown)) {
       js(`pet(${(x - 246) / 58})`);
+      if (!petting || Date.now() - squeaked > 1100) { sound(here, 'pet' + (1 + Math.floor(Math.random() * 3))); squeaked = Date.now(); }
       petting = true;
       since = Date.now();
     } else petting = false;
     wasDown = down;
-    wait(near ? 0.04 : 0.2);
+    wait(near ? 0.04 : 0.12);
   }
 }

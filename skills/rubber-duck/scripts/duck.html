@@ -18,6 +18,7 @@ html,body{height:100%;background:transparent;overflow:hidden;-webkit-user-select
 #duck{position:absolute;right:4px;bottom:-13px;width:248px;height:248px;transform-origin:50% 92%}
 #duck.go{animation:hop .55s ease-in-out 3}
 #duck.squish{animation:squish .42s ease-out}
+.bit{position:absolute;pointer-events:none;font:700 20px/1 Helvetica,sans-serif}
 @keyframes hop{0%,100%{transform:none}15%{transform:scale(1.07,.9)}50%{transform:translateY(-34px) scale(.96,1.05)}85%{transform:scale(1.06,.92)}}
 @keyframes squish{0%,100%{transform:none}35%{transform:scale(1.05,.94)}70%{transform:scale(.98,1.03)}}
 @keyframes dot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
@@ -96,6 +97,8 @@ void main() {
   float smile = abs(eye.y - .035 + 11. * eye.x * eye.x) / sqrt(1. + 484. * eye.x * eye.x);
   smile = (1. - smoothstep(.013, .021, smile)) * (1. - smoothstep(.07, .08, abs(eye.x))) * onFace;
   ink = mix(ink, smile, step(.5, happy)); open = mix(open, 1., step(.5, happy));
+  float cheek = 1. - smoothstep(.2, 1., length(vec2(abs(h.x) - .33, h.y + .035) / vec2(.115, .08)));
+  col = mix(col, vec3(1., .13, .09), cheek * onFace * happy * .6);
   col = mix(col, vec3(.018, .012, .008), ink * open);
   deep = mix(deep, vec3(.01), ink * open);
 
@@ -171,7 +174,39 @@ let mode = 'away', target = AWAY[0], nextLook = 0, talkUntil = 0, nodAt = -9, no
 function look(at, seconds) { target = at; nextLook = now() + seconds; }
 function nod(times) { nodAt = now(); nods = times; }
 
+// A heart, a z or a bit of confetti that floats off and disappears.
+function bit(text, color, right, bottom, dx, dy, seconds, spin = 0) {
+  if (calm) return;
+  const el = document.createElement('div');
+  el.className = 'bit'; el.textContent = text;
+  Object.assign(el.style, { color, right: right + 'px', bottom: bottom + 'px' });
+  if (!text) Object.assign(el.style, { width: '7px', height: '11px', borderRadius: '2px', background: color });
+  $('stage').append(el);
+  el.animate([
+    { transform: 'scale(.3)', opacity: 0 },
+    { transform: `translate(${dx * .5}px,${-dy * .8}px) rotate(${spin / 2}deg)`, opacity: 1, offset: .35, easing: 'ease-in' },
+    { transform: `translate(${dx}px,${text ? -dy : dy * .5}px) rotate(${spin}deg)`, opacity: 0 },
+  ], { duration: seconds * 1000, easing: 'ease-out' }).onfinish = () => el.remove();
+}
+const between = (a, b) => a + Math.random() * (b - a);
+function party() {
+  for (let i = 0; i < 34; i++) bit('', ['#ff5d5d', '#4db8ff', '#5fd38a', '#ff9d2e', '#b48cff'][i % 5], 128, 120, between(-150, 105), between(70, 230), between(1.1, 2), between(-500, 500));
+}
+function wake() {
+  lastHeard = now();
+  if (mode !== 'sleep') return;
+  mode = 'ask'; play('squish'); look(YOU, 1.5);
+}
+
 function decide(t) {
+  if (mode === 'ask' && t - lastHeard > DOZE_AFTER) { mode = 'sleep'; look({ body: -.5, yaw: -.3, pitch: .36, roll: .16 }, 1e9); }
+  if (mode === 'sleep' && t > zAt) { zAt = t + 1.5; bit('z', '#8fa3b5', 128, 176, between(18, 40), 60, 2.6, 20); }
+  if (mode === 'ask' && t > talkUntil + 1 && t - cursor.at < 1.5) { // watch the cursor
+    const yaw = Math.max(-1.25, Math.min(1.1, Math.atan2(cursor.x, 420)));
+    target = { body: -.35 + yaw * .4, yaw, pitch: Math.max(-.42, Math.min(.3, -Math.atan2(cursor.y, 900))), roll: 0 };
+    nextLook = t + .8;
+    return;
+  }
   if (t < nextLook) return;
   if (mode === 'ask') { // done asking, glance around until you start typing
     looks++;
@@ -184,11 +219,13 @@ function decide(t) {
   }
 }
 
-let before = now(), nodGap = 3, petUntil = 0, petX = 0;
+let before = now(), nodGap = 3, petUntil = 0, petX = 0, blush = 0, heartAt = 0;
+let cursor = { x: 0, y: 0, at: -9 }, lastHeard = now(), zAt = 0;
+const DOZE_AFTER = 50;
 function frame() {
   requestAnimationFrame(frame);
   const t = now(), dt = Math.min(t - before, .05);
-  if (dt < .015) return;
+  if (dt < (mode === 'sleep' ? .045 : .015)) return;
   before = t;
   const petted = t < petUntil && mode !== 'leave';
   if (!petted) decide(t);
@@ -204,9 +241,14 @@ function frame() {
   if (n < nods) pose.pitch += .34 * Math.sin(Math.PI * (n % 1)) ** 2 * (n < 1 ? 1 : .65);
   if (t > blinkAt + .16) blinkAt = t + 1.8 + Math.random() * 3.4;
   pose.lids = t > blinkAt ? Math.sin(Math.PI * (t - blinkAt) / .16) : 0;
-  if (petted) { pose.happy = 1; pose.lids = 0; }
+  blush += ((petted ? 1 : 0) - blush) * Math.min(1, dt * 7);
+  if (petted) {
+    pose.lids = 0;
+    if (t > heartAt) { heartAt = t + .38; bit('\u2665\uFE0E', '#ff5a72', between(100, 165), 172, between(-26, 26), between(50, 80), 1.3); }
+  } else if (mode === 'sleep') pose.lids = 1;
+  pose.happy = petted ? Math.max(blush, .5) : Math.min(blush, .49); // over .5 also closes the eyes
   pose.beak = t < talkUntil ? .3 * Math.abs(Math.sin(t * 15)) : 0;
-  if (!calm) { pose.bob = .018 * Math.sin(t * 1.9); pose.sway = .02 * Math.sin(t * 1.3); }
+  if (!calm) { pose.bob = mode === 'sleep' ? .03 * Math.sin(t * 1.2) : .018 * Math.sin(t * 1.9); pose.sway = .02 * Math.sin(t * 1.3); }
   draw(pose);
 }
 requestAnimationFrame(frame);
@@ -215,7 +257,7 @@ function play(cls) { canvas.classList.remove('go', 'squish'); canvas.getBounding
 
 function show(state, text) {
   const bubble = $('bubble'), t = now();
-  looks = 0;
+  looks = 0; lastHeard = t;
   if (state === 'bye') {
     mode = 'leave'; look({ body: 1.35, yaw: 1.45, pitch: 0, roll: 0 }, 99);
     bubble.classList.remove('on'); $('stage').classList.add('out');
@@ -230,7 +272,7 @@ function show(state, text) {
     bubble.style.textAlign = text.length < 20 ? 'center' : '';
     talkUntil = t + Math.min(.6 + text.length * .022, 3.2);
     mode = 'ask'; look(YOU, talkUntil - t + 1.6);
-    if (state === 'solved') { play('go'); nodAt = t + 1.7; nods = 2; nextLook = t + 99; } else play('squish');
+    if (state === 'solved') { play('go'); party(); nodAt = t + 1.7; nods = 2; nextLook = t + 99; } else play('squish');
   }
   bubble.classList.remove('on'); bubble.getBoundingClientRect(); bubble.classList.add('on');
 }
@@ -238,6 +280,7 @@ function show(state, text) {
 // Called while you type or have the mic on, and once more when you stop.
 // We can't hear pauses in speech, so the duck nods along every few seconds instead.
 function hear(active, spoken) {
+  wake();
   if (mode !== 'ask' && mode !== 'listen') return;
   if (active) {
     if (mode !== 'listen') { mode = 'listen'; looks = 0; nextLook = 0; nodAt = now(); nods = 0; }
@@ -247,9 +290,12 @@ function hear(active, spoken) {
 }
 // Called while the mouse is down on the duck. x runs from -1 to 1 across it.
 function pet(x) {
+  wake();
   if (now() > petUntil) play('squish');
   petX = Math.max(-1, Math.min(1, x));
   petUntil = now() + 1.1;
 }
+// Where the mouse is, measured from the duck's head.
+function mouse(x, y) { cursor = { x, y, at: now() }; }
 document.title = 'duck';
 </script>

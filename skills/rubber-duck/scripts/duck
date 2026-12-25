@@ -3,7 +3,7 @@
 #   duck hook      reads a Claude Code hook event from stdin
 #   duck say       reads what to say from stdin
 #   duck bye
-# Set RUBBER_DUCK_HIDE=1 to use the skill without it.
+# Set RUBBER_DUCK_HIDE=1 to use the skill without it, or RUBBER_DUCK_QUIET=1 to mute it.
 [ "$(uname)" = Darwin ] || exit 0
 [ -z "$RUBBER_DUCK_HIDE$SSH_CONNECTION" ] || exit 0
 
