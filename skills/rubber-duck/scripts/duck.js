@@ -69,21 +69,18 @@ function run(argv) {
   panel.contentView = web;
   panel.orderFrontRegardless;
 
-  let clicked = false;
   // Pump window events too, or macOS treats the window as hidden and the animations never run.
   const wait = s => {
     const until = $.NSDate.dateWithTimeIntervalSinceNow(s);
     while (until.timeIntervalSinceNow > 0) {
       const event = app.nextEventMatchingMaskUntilDateInModeDequeue($.NSEventMaskAny, until, $.NSDefaultRunLoopMode, true);
-      if (event.isNil()) continue;
-      if (event.type == $.NSEventTypeLeftMouseDown) clicked = true;
-      app.sendEvent(event);
+      if (!event.isNil()) app.sendEvent(event);
     }
   };
   while (web.title.js !== 'duck') wait(0.05); // set at the end of duck.html
 
   const js = code => web.evaluateJavaScriptCompletionHandler(code, () => {});
-  let last = null, since = Date.now(), heard = false, petting = false;
+  let last = null, since = Date.now(), heard = false, petting = false, wasDown = false;
   for (;;) {
     const raw = read(dir + '/state');
     if (raw !== last) {
@@ -113,12 +110,13 @@ function run(argv) {
     const near = x > 100 && x < w && y > 0 && y < 260;
     const over = Math.hypot(x - 246, y - 152) < 58 || Math.hypot(x - 252, y - 74) < 66;
     if (panel.ignoresMouseEvents == over) panel.ignoresMouseEvents = !over;
-    if (clicked || (over && petting && $.NSEvent.pressedMouseButtons & 1)) {
+    const down = ($.NSEvent.pressedMouseButtons & 1) === 1;
+    if (over && down && (petting || !wasDown)) {
       js(`pet(${(x - 246) / 58})`);
       petting = true;
       since = Date.now();
     } else petting = false;
-    clicked = false;
+    wasDown = down;
     wait(near ? 0.04 : 0.2);
   }
 }
